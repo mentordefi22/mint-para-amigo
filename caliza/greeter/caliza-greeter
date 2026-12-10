@@ -1,0 +1,443 @@
+#!/usr/bin/python3
+"""Caliza greeter (Caliza): the LightDM login screen drawn like the Caliza lock screen.
+
+Same blurred background, clock (Inter Light 88 / Inter Medium 18), round avatar and glass password
+pill as cinnamon-screensaver with caliza-lock.css. No user name and no keyboard-layout tag.
+The widget tree copies cinnamon-screensaver's UnlockDialog (same paddings) so both screens line up.
+
+Installed by the Caliza installer into /usr/share/caliza-greeter/.
+If anything fails before the window is shown, it hands over to slick-greeter (the previous greeter).
+--preview: draw without LightDM (for screenshots only).
+--raiz [FILE]: only paint the root window with the login background and exit (what on_complete does; for the lab).
+
+24-11: before it hands the seat to the session, the greeter paints the X root window with its own background
+(RetainPermanent, so it stays after the greeter exits). It is not published as the root pixmap property: that one is the
+wallpaper Cinnamon shows, set by csd-background. Without it the screen goes black between the login screen
+and the session's cover (caliza-inicio), which shows the same picture."""
+import os
+import sys
+import time
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+FALLBACK = '/usr/sbin/slick-greeter'
+PREVIEW = '--preview' in sys.argv or '--raiz' in sys.argv
+ROOT_BASE = (0x6f, 0x8a, 0x96)
+REF_H = 1080          # the lock CSS was laid out for 1920x1080; offsets scale with the monitor height
+
+
+def log(msg):
+    sys.stderr.write('caliza-greeter: %s\n' % msg)
+    sys.stderr.flush()
+
+
+def fallback(reason):
+    log('%s; starting %s' % (reason, FALLBACK))
+    if PREVIEW:
+        raise SystemExit(1)
+    os.execv(FALLBACK, [FALLBACK])
+
+
+try:
+    import gi
+    gi.require_version('Gtk', '3.0')
+    gi.require_version('Gdk', '3.0')
+    gi.require_version('GdkPixbuf', '2.0')
+    from gi.repository import Gdk, GdkPixbuf, GLib, Gtk
+    if not PREVIEW:
+        gi.require_version('LightDM', '1')
+        from gi.repository import LightDM
+except Exception as e:  # missing typelib or GTK: never leave the seat without a greeter
+    fallback('cannot load libraries (%s)' % e)
+
+STRINGS = {
+    'placeholder': 'Please enter your password...',
+    'checking': 'Checking...',
+    'wrong': 'Incorrect password',
+    'caps': 'You have the Caps Lock key on.',
+    'login': 'Log In',
+    'power': 'Power',
+    'suspend': 'Suspend',
+    'restart': 'Restart',
+    'shutdown': 'Shut Down',
+    'failed': 'Could not start the session',
+}
+TIME_FONT = 'Inter Light 88'
+DATE_FONT = 'Inter Medium 18'
+FACE_VW, FACE_MIN = 0.0325, 38   # avatar side = 3.25 % of the monitor width, min 38 px (same as caliza-pantalla's lock CSS)
+# Avatar just above the field (gap = 1.5 % of the shorter side, min 8 px, as caliza-pantalla's face_gap). The
+# lock-like column left 52 px between them (face padding 10, spacing 10, empty name row 10+10, spacing 10, row
+# padding 2); the face now moves down by the difference and that space goes, so the box keeps its height and the
+# field stays where it is. Only positive margins: a negative one clipped the ring at 2x or collapsed the row.
+FACE_GAP_VMIN, FACE_GAP_MIN, OLD_FACE_GAP = 0.015, 8, 52
+CLOCK_TOP = 62        # top of the clock box at 1080 px (digits start ~40 px lower, as in the lock)
+UNLOCK_SHIFT = 300    # .unlockbox margin-top in caliza-lock.css (313), measured against the lock at 1920x1080
+
+
+class Ui:
+    def __init__(self, greeter=None):
+        self.g = greeter
+        self.user = None
+        self.prompted = False
+        self.queued = None
+        self.busy = False
+        css = Gtk.CssProvider()
+        css.load_from_path(os.path.join(HERE, 'caliza-greeter.css'))
+        screen = Gdk.Screen.get_default()
+        Gtk.StyleContext.add_provider_for_screen(screen, css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        settings = Gtk.Settings.get_default()
+        settings.set_property('gtk-theme-name', 'Adwaita')
+        settings.set_property('gtk-font-name', 'Inter 11')
+        root = Gdk.get_default_root_window()
+        root.set_cursor(Gdk.Cursor.new_for_display(Gdk.Display.get_default(), Gdk.CursorType.LEFT_PTR))
+        display = Gdk.Display.get_default()
+        primary = display.get_primary_monitor() or display.get_monitor(0)
+        self.windows = []
+        for i in range(display.get_n_monitors()):
+            mon = display.get_monitor(i)
+            self.windows.append(self.window(mon.get_geometry(), mon == primary))
+
+    # -- layout -----------------------------------------------------------------------------
+    def window(self, geo, main):
+        w = Gtk.Window(type=Gtk.WindowType.TOPLEVEL)
+        w.set_decorated(False)
+        w.move(geo.x, geo.y)
+        w.set_default_size(geo.width, geo.height)
+        w.set_size_request(geo.width, geo.height)
+        w.get_style_context().add_class('caliza-stage')
+        overlay = Gtk.Overlay()
+        w.add(overlay)
+        bg = Gtk.Box()
+        bg.get_style_context().add_class('caliza-background')
+        overlay.add(bg)
+        if main:
+            k = geo.height / REF_H
+            self.avatar = max(FACE_MIN, round(FACE_VW * geo.width))
+            self.face_gap = max(FACE_GAP_MIN, round(FACE_GAP_VMIN * min(geo.width, geo.height)))
+            overlay.add_overlay(self.clock(k))
+            overlay.add_overlay(self.unlock(k))
+            w.connect('key-press-event', self.on_key)
+        w.show_all()
+        if main:
+            self.message.set_text('')
+            self.win = w
+            GLib.idle_add(self.rest)
+        return w
+
+    def rest(self):
+        """At rest nothing has focus, so GTK shows the placeholder as the lock does; the first key goes to the entry."""
+        self.win.set_focus(None)
+        return False
+
+    def clock(self, k):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, halign=Gtk.Align.CENTER, valign=Gtk.Align.START)
+        box.get_style_context().add_class('caliza-clock')
+        box.set_margin_top(round(CLOCK_TOP * k))
+        self.time = Gtk.Label(halign=Gtk.Align.CENTER)
+        self.time.get_style_context().add_class('caliza-time')
+        self.date = Gtk.Label(halign=Gtk.Align.CENTER)
+        self.date.get_style_context().add_class('caliza-date')
+        box.pack_start(self.time, False, False, 0)
+        box.pack_start(self.date, False, False, 0)
+        self.tick()
+        return box
+
+    def tick(self):
+        now = time.localtime()
+        self.time.set_markup('<span font_desc="%s" letter_spacing="-1536">%s</span>'
+                             % (TIME_FONT, GLib.markup_escape_text(os.environ.get('CALIZA_GREETER_TIME') if PREVIEW and
+                                                                   os.environ.get('CALIZA_GREETER_TIME') else time.strftime('%-H:%M', now))))
+        self.date.set_markup('<span font_desc="%s">%s</span>'
+                             % (DATE_FONT, GLib.markup_escape_text(time.strftime('%A, %B %-d', now))))
+        GLib.timeout_add_seconds(60 - now.tm_sec or 60, self.tick)
+        return False
+
+    def unlock(self, k):
+        # Same tree and paddings as cinnamon-screensaver's UnlockDialog.
+        # The lock moves the centred column down with margin-top: +313 / margin-bottom: -313 (CSS);
+        # GTK widget margins cannot be negative, so a top margin of twice the shift does the same.
+        outer = Gtk.Box(halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
+        outer.set_margin_top(2 * round(UNLOCK_SHIFT * k))
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        box.get_style_context().add_class('caliza-unlockbox')
+        outer.add(box)
+        gap = getattr(self, 'face_gap', OLD_FACE_GAP)
+        self.face = Gtk.Image(halign=Gtk.Align.CENTER)
+        self.face.get_style_context().add_class('caliza-face')
+        below = min(gap + 1, OLD_FACE_GAP)      # + the ring drawn outside the image, as the lock measures it
+        self.face.set_margin_top(10 + OLD_FACE_GAP - below)
+        self.face.set_margin_bottom(below)
+        box.pack_start(self.face, False, False, 0)
+        row = Gtk.Box(halign=Gtk.Align.CENTER)
+        box.pack_start(row, True, True, 0)
+        e = self.entry = Gtk.Entry(max_length=200)
+        e.get_style_context().add_class('caliza-password')
+        e.set_width_chars(len(STRINGS['placeholder']) + 1)
+        e.set_input_purpose(Gtk.InputPurpose.PASSWORD)
+        e.set_visibility(False)
+        e.set_property('caps-lock-warning', False)
+        e.set_placeholder_text(STRINGS['placeholder'])
+        e.set_icon_from_icon_name(Gtk.EntryIconPosition.SECONDARY, 'cinnamon-screensaver-view-reveal')
+        e.set_icon_tooltip_text(Gtk.EntryIconPosition.SECONDARY, 'Show password')
+        e.connect('icon-press', self.on_peek)
+        e.connect('activate', lambda *_: self.submit())
+        e.connect('changed', lambda *_: self.message.set_text('') if not self.busy else None)
+        row.pack_start(e, False, False, 15)
+        buttons = Gtk.Box()
+        row.pack_end(buttons, False, False, 0)
+        self.login = self.round_button('screensaver-unlock-symbolic', STRINGS['login'])
+        self.login.connect('clicked', lambda *_: self.submit())
+        buttons.pack_start(self.login, False, False, 4)
+        self.power = self.round_button('system-shutdown-symbolic', STRINGS['power'])
+        self.power.connect('clicked', self.on_power)
+        buttons.pack_start(self.power, False, False, 4)
+        msgs = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        self.caps = Gtk.Label(label='')
+        self.caps.get_style_context().add_class('caliza-caps')
+        msgs.pack_start(self.caps, False, False, 2)
+        self.message = Gtk.Label(label='')
+        self.message.get_style_context().add_class('caliza-message')
+        msgs.pack_start(self.message, False, False, 2)
+        msgs.set_margin_top(12)                 # old row padding 2 + spacing 10
+        box.pack_start(msgs, False, False, 0)
+        keymap = Gdk.Keymap.get_for_display(Gdk.Display.get_default())
+        keymap.connect('state-changed', self.on_caps)
+        self.on_caps(keymap)
+        return outer
+
+    def round_button(self, icon, tip):
+        b = Gtk.Button()
+        b.get_style_context().add_class('caliza-round')
+        b.set_image(Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.LARGE_TOOLBAR))
+        b.set_tooltip_text(tip)
+        b.set_can_focus(True)
+        return b
+
+    def set_face(self, path):
+        size = getattr(self, 'avatar', FACE_MIN)
+        scale = self.face.get_scale_factor()
+        pix = None
+        for p in (path, os.path.join(HERE, 'avatar.png')):
+            try:
+                if p and os.path.isfile(p):
+                    pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(p, size * scale, size * scale, True)
+                    break
+            except GLib.Error:
+                pass
+        if pix:
+            self.face.set_from_surface(Gdk.cairo_surface_create_from_pixbuf(round_pixbuf(pix), scale, None))
+        else:
+            self.face.set_from_icon_name('avatar-default-symbolic', Gtk.IconSize.DIALOG)
+            self.face.set_pixel_size(size)
+
+    # -- interaction ------------------------------------------------------------------------
+    def on_peek(self, entry, pos, event):
+        show = not entry.get_visibility()
+        entry.set_visibility(show)
+        entry.set_icon_from_icon_name(Gtk.EntryIconPosition.SECONDARY,
+                                      'cinnamon-screensaver-view-conceal' if show else 'cinnamon-screensaver-view-reveal')
+
+    def on_caps(self, keymap):
+        self.caps.set_text(STRINGS['caps'] if keymap.get_caps_lock_state() else '')
+
+    def on_key(self, w, event):
+        if event.keyval == Gdk.KEY_Escape:
+            self.entry.set_text('')
+            self.rest()
+            return True
+        if not self.entry.has_focus() and w.get_focus() is None and self.entry.get_sensitive():
+            self.entry.grab_focus_without_selecting()   # then GtkWindow delivers this same key to the entry
+        return False
+
+    def on_power(self, button):
+        pop = Gtk.Popover.new(button)
+        pop.set_position(Gtk.PositionType.TOP)
+        pop.get_style_context().add_class('caliza-power-pop')
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        actions = [('suspend', 'suspend'), ('restart', 'restart'), ('shutdown', 'shutdown')]
+        for key, verb in actions:
+            if not PREVIEW and not getattr(LightDM, 'get_can_' + verb)():
+                continue
+            b = Gtk.Button(label=STRINGS[key])
+            b.get_style_context().add_class('caliza-power-item')
+            b.connect('clicked', self.do_power, verb, pop)
+            box.pack_start(b, False, False, 0)
+        pop.add(box)
+        box.show_all()
+        pop.popup()
+
+    def do_power(self, b, verb, pop):
+        pop.popdown()
+        if PREVIEW:
+            return log('preview: would %s' % verb)
+        try:
+            getattr(LightDM, verb)()
+        except GLib.Error as e:
+            self.show_error(e.message)
+
+    def set_busy(self, busy):
+        self.busy = busy
+        self.entry.set_sensitive(not busy)
+        self.login.set_sensitive(not busy)
+        self.entry.set_placeholder_text(STRINGS['checking'] if busy else STRINGS['placeholder'])
+        if busy:
+            self.entry.set_text('')
+        else:
+            self.rest()
+
+    def show_error(self, text):
+        self.message.set_text(text)
+
+    # -- LightDM ----------------------------------------------------------------------------
+    def start(self):
+        g = self.g
+        g.connect('show-prompt', self.on_prompt)
+        g.connect('show-message', self.on_message)
+        g.connect('authentication-complete', self.on_complete)
+        self.user = pick_user(g)
+        self.set_face(self.user.get_image() if self.user else None)
+        self.authenticate()
+
+    def authenticate(self):
+        self.prompted = False
+        self.queued = None
+        if self.g.get_in_authentication():
+            self.g.cancel_authentication()
+        self.g.authenticate(self.user.get_name() if self.user else None)
+
+    def submit(self):
+        if self.busy:
+            return
+        text = self.entry.get_text()
+        if PREVIEW:
+            return self.show_error(STRINGS['wrong'])
+        self.message.set_text('')
+        self.set_busy(True)
+        if self.prompted:
+            self.prompted = False
+            self.g.respond(text)
+        else:
+            self.queued = text
+
+    def on_prompt(self, g, text, ptype):
+        if self.queued is not None:
+            text, self.queued = self.queued, None
+            g.respond(text)
+        else:
+            self.prompted = True
+
+    def on_message(self, g, text, mtype):
+        if mtype == LightDM.MessageType.ERROR:
+            self.show_error(text)
+
+    def on_complete(self, g):
+        if g.get_is_authenticated():
+            session = (self.user.get_session() if self.user else None) or g.get_default_session_hint() or 'cinnamon'
+            try:
+                paint_root()
+            except Exception as e:
+                log('root background: %s' % e)
+            try:
+                if g.start_session_sync(session):
+                    return
+            except GLib.Error as e:
+                log('start_session: %s' % e.message)
+            self.show_error(STRINGS['failed'])
+        else:
+            self.show_error(STRINGS['wrong'])
+        self.set_busy(False)
+        self.authenticate()
+
+
+def pick_user(g):
+    """Single-user machine: the hinted user, else the logged-in one, else the only/first one. Never shown."""
+    users = LightDM.UserList.get_instance().get_users()
+    hint = g.get_select_user_hint()
+    for u in users:
+        if hint and u.get_name() == hint:
+            return u
+    for u in users:
+        if u.get_logged_in():
+            return u
+    return sorted(users, key=lambda u: u.get_uid())[0] if users else None
+
+
+def paint_root(path=None):
+    """Root window = fondo.jpg cover-scaled on every monitor (the base colour elsewhere), kept after we exit."""
+    from Xlib import X, display
+    disp = Gdk.Display.get_default()
+    root_w = Gdk.get_default_root_window()
+    W, H = root_w.get_width(), root_w.get_height()
+    canvas = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, False, 8, W, H)
+    canvas.fill((ROOT_BASE[0] << 24) | (ROOT_BASE[1] << 16) | (ROOT_BASE[2] << 8) | 0xff)
+    try:
+        pix = GdkPixbuf.Pixbuf.new_from_file(path or os.path.join(HERE, 'fondo.jpg'))
+    except GLib.Error:
+        pix = None
+    for i in range(disp.get_n_monitors() if pix else 0):
+        g = disp.get_monitor(i).get_geometry()
+        sc = max(g.width / pix.get_width(), g.height / pix.get_height())
+        sw, sh = max(g.width, round(pix.get_width() * sc)), max(g.height, round(pix.get_height() * sc))
+        big = pix.scale_simple(sw, sh, GdkPixbuf.InterpType.BILINEAR)
+        big.new_subpixbuf((sw - g.width) // 2, (sh - g.height) // 2, g.width, g.height).copy_area(
+            0, 0, g.width, g.height, canvas, g.x, g.y)
+    raw, stride = canvas.get_pixels(), canvas.get_rowstride()
+    d = display.Display()
+    scr = d.screen()
+    if scr.root_depth != 24:
+        d.close()
+        return
+    pm = scr.root.create_pixmap(W, H, scr.root_depth)
+    gc = pm.create_gc()
+    rows = max(1, 200000 // (W * 4))
+    for y0 in range(0, H, rows):
+        n = min(rows, H - y0)
+        buf = bytearray(W * 4 * n)
+        for y in range(n):
+            line = raw[(y0 + y) * stride:(y0 + y) * stride + W * 3]
+            buf[y * W * 4 + 0:(y + 1) * W * 4:4] = line[2::3]
+            buf[y * W * 4 + 1:(y + 1) * W * 4:4] = line[1::3]
+            buf[y * W * 4 + 2:(y + 1) * W * 4:4] = line[0::3]
+        pm.put_image(gc, 0, y0, W, n, X.ZPixmap, 24, 0, bytes(buf))
+    scr.root.change_attributes(background_pixmap=pm)
+    scr.root.clear_area(0, 0, W, H)
+    d.set_close_down_mode(X.RetainPermanent)
+    d.close()
+
+
+def round_pixbuf(pix):
+    """Circular crop (the AccountsService icon may be square)."""
+    import cairo
+    s = min(pix.get_width(), pix.get_height())
+    surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, s, s)
+    cr = cairo.Context(surf)
+    cr.arc(s / 2, s / 2, s / 2, 0, 6.2832)
+    cr.clip()
+    Gdk.cairo_set_source_pixbuf(cr, pix, (s - pix.get_width()) / 2, (s - pix.get_height()) / 2)
+    cr.paint()
+    return Gdk.pixbuf_get_from_surface(surf, 0, 0, s, s)
+
+
+def main():
+    if '--raiz' in sys.argv:
+        rest = sys.argv[sys.argv.index('--raiz') + 1:]
+        paint_root(rest[0] if rest else None)
+        return
+    try:
+        greeter = None
+        if not PREVIEW:
+            greeter = LightDM.Greeter()
+            greeter.connect_to_daemon_sync()
+            if not LightDM.UserList.get_instance().get_users():
+                fallback('no users to log in')
+        ui = Ui(greeter)
+        if PREVIEW:
+            ui.set_face(os.environ.get('CALIZA_GREETER_FACE'))
+        else:
+            ui.start()
+    except Exception as e:
+        fallback('startup failed (%s: %s)' % (type(e).__name__, e))
+    Gtk.main()
+
+
+if __name__ == '__main__':
+    main()

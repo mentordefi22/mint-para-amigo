@@ -1,0 +1,133 @@
+/* Caliza greeter (Caliza): the Caliza lock screen (caliza-lock.css, Caliza/E149b) at login.
+ * Every colour lives in the tokens below, copied from caliza-lock.css; a dark set only has to
+ * redefine them. Sizes match the lock at 1920x1080 (offsets scale in caliza-greeter). */
+
+@define-color caliza_lock_text rgba(255, 255, 255, 0.97);
+@define-color caliza_lock_text_soft rgba(255, 255, 255, 0.78);
+@define-color caliza_lock_text_faint rgba(255, 255, 255, 0.55);
+@define-color caliza_lock_glass rgba(250, 246, 240, 0.20);
+@define-color caliza_lock_glass_hover rgba(250, 246, 240, 0.28);
+@define-color caliza_lock_glass_active rgba(250, 246, 240, 0.36);
+@define-color caliza_lock_edge rgba(255, 255, 255, 0.30);
+@define-color caliza_lock_edge_focus rgba(255, 255, 255, 0.62);
+@define-color caliza_lock_shade rgba(16, 22, 28, 0.22);
+@define-color caliza_lock_selection rgba(44, 110, 148, 0.75);
+@define-color caliza_lock_error #FFD2BF;
+@define-color caliza_lock_warn #F3DDB4;
+@define-color caliza_lock_popover rgba(42, 46, 50, 0.72);
+@define-color caliza_lock_base #6f8a96;
+
+/* Background: the same precomputed blur as the lock (fondo.jpg = caliza-lock/fondo.jpg). */
+.caliza-stage { background-color: @caliza_lock_base; }
+.caliza-background {
+    background-color: @caliza_lock_base;
+    background-image: url("fondo.jpg");
+    background-size: cover;
+    background-position: center;
+}
+
+.caliza-clock { margin: 6px; }
+.caliza-clock label { font-family: Inter; color: @caliza_lock_text; text-shadow: none; }
+.caliza-date { margin-top: 2px; }
+
+.caliza-unlockbox {
+    font-family: Inter;
+    font-size: 17px;
+    font-weight: 500;
+    color: @caliza_lock_text;
+    text-shadow: 0 1px 8px @caliza_lock_shade;
+}
+
+.caliza-face {
+    border: none;
+    border-radius: 999px;
+    padding: 0;
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    /* 1.5 px white ring + soft drop shadow drawn around the round image (same as the lock) */
+    -gtk-icon-shadow: 1.5px 0px rgba(255, 255, 255, 0.9), -1.5px 0px rgba(255, 255, 255, 0.9), 0px 1.5px rgba(255, 255, 255, 0.9), 0px -1.5px rgba(255, 255, 255, 0.9), 1.06px 1.06px rgba(255, 255, 255, 0.9), -1.06px 1.06px rgba(255, 255, 255, 0.9), 1.06px -1.06px rgba(255, 255, 255, 0.9), -1.06px -1.06px rgba(255, 255, 255, 0.9), 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.caliza-password {
+    font-family: Inter;
+    font-size: 14px;
+    font-weight: 400;
+    min-height: 34px;
+    padding: 2px 14px;
+    margin-left: 92px;
+    border: 1px solid @caliza_lock_edge;
+    border-radius: 999px;
+    background-color: @caliza_lock_glass;
+    background-image: none;
+    border-image: none;
+    box-shadow: none;
+    outline-color: transparent;
+    color: @caliza_lock_text;
+    caret-color: @caliza_lock_text;
+    text-shadow: none;
+}
+.caliza-password placeholder { color: @caliza_lock_text_soft; }
+.caliza-password selection { background-color: @caliza_lock_selection; color: @caliza_lock_text; }
+.caliza-password image { color: @caliza_lock_text_soft; -gtk-icon-shadow: none; }
+.caliza-password:disabled { color: @caliza_lock_text_soft; background-color: @caliza_lock_glass; }
+
+.caliza-round {
+    -gtk-icon-style: symbolic;
+    -gtk-icon-shadow: none;
+    min-width: 34px;
+    min-height: 34px;
+    padding: 2px;
+    border: 1px solid @caliza_lock_edge;
+    border-radius: 999px;
+    -gtk-outline-radius: 999px;
+    outline-color: transparent;
+    background-color: @caliza_lock_glass;
+    background-image: none;
+    border-image: none;
+    box-shadow: none;
+    color: @caliza_lock_text_soft;
+    text-shadow: none;
+}
+.caliza-round image { color: @caliza_lock_text_soft; }
+.caliza-round:disabled image { color: @caliza_lock_text_faint; }
+
+.caliza-password:hover,
+.caliza-round:hover { background-color: @caliza_lock_glass_hover; border-color: @caliza_lock_edge; }
+.caliza-password:focus,
+.caliza-round:focus { border-color: @caliza_lock_edge_focus; box-shadow: none; }
+.caliza-password:hover:focus,
+.caliza-round:hover:focus { background-color: @caliza_lock_glass_hover; border-color: @caliza_lock_edge_focus; }
+.caliza-round:active,
+.caliza-round:active:focus { background-color: @caliza_lock_glass_active; border-color: @caliza_lock_edge_focus; }
+
+.caliza-message { font-size: 13px; font-weight: 500; color: @caliza_lock_error; }
+.caliza-caps { font-size: 13px; font-weight: 500; color: @caliza_lock_warn; }
+
+/* Power choices: a small glass popover above the power button. */
+popover.caliza-power-pop {
+    background-color: @caliza_lock_popover;
+    background-image: none;
+    border: 1px solid @caliza_lock_edge;
+    border-radius: 14px;
+    box-shadow: 0 6px 22px @caliza_lock_shade;
+    padding: 6px;
+}
+.caliza-power-item {
+    font-family: Inter;
+    font-size: 13px;
+    font-weight: 500;
+    min-height: 30px;
+    padding: 2px 18px;
+    border: none;
+    border-radius: 10px;
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    color: @caliza_lock_text;
+    text-shadow: none;
+}
+.caliza-power-item label { padding: 0; }
+.caliza-power-item:hover,
+.caliza-power-item:focus { background-color: @caliza_lock_glass_hover; outline-color: transparent; }
+.caliza-power-item:active { background-color: @caliza_lock_glass_active; }

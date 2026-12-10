@@ -1,0 +1,7 @@
+{
+  "uuid": "caliza-hoy@sistema",
+  "name": "Caliza Today",
+  "description": "Caliza Studio local widgets",
+  "max-instances": 1,
+  "prevent-decorations": true
+}

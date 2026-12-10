@@ -1,0 +1,16 @@
+com.github.tchx84.Flatseal
+org.onlyoffice.desktopeditors
+io.gitlab.librewolf-community
+org.keepassxc.KeePassXC
+com.bitwarden.desktop
+org.cryptomator.Cryptomator
+org.standardnotes.standardnotes
+com.notesnook.Notesnook
+org.localsend.localsend_app
+io.freetubeapp.FreeTube
+org.jitsi.jitsi-meet
+im.riot.Riot
+chat.simplex.simplex
+network.loki.Session
+com.rustdesk.RustDesk
+com.obsproject.Studio

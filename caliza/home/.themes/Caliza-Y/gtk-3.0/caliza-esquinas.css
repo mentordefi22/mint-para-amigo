@@ -1,0 +1,48 @@
+/* Caliza: window corners, same in light and dark.
+ * Installed by prototipos/escritorio/esquinas/esquinas.py; imported by Caliza-Y gtk.css and gtk-dark.css.
+ * Costs nothing per frame: GTK draws the curve once into the ARGB window, Muffin composites it as usual. */
+
+/* Server-side frames (Muffin 6 draws them from this CSS: Nemo, xed, Tilix, System Settings...).
+ * Muffin rounds the frame shape but never clips the client window, which is an opaque rectangle. Until 11-11
+ * a 7 px rim on the sides and bottom kept it inside the curve, but the rim showed the client as a square
+ * rectangle inside the round window (Nemo's view and status bar, Tilix's terminal). Now the client spans the
+ * full width (no side rim) and only the bottom gets a band as tall as the radius: the client's lower corners
+ * sit exactly where the curve starts, so no inner rectangle is left anywhere. The band takes the window
+ * background colour (esquinas.py points caliza_win_frame at the Caliza window colour when that block is
+ * installed), so a status bar or a plain window background runs on into it. Maximized, tiled and fullscreen
+ * frames have no band.
+ * Window buttons (24-11): every title bar is 40 px, close circle 11 px from the right and top, buttons 28 px
+ * apart (Muffin, GTK3, GTK 4). Muffin centres buttons in (bar - bottom band), so the radius goes on top as
+ * padding; the .ssd selector beats Mint-Y's (0,3,1) button rule. */
+@define-color caliza_win_frame @theme_bg_color;
+@define-color caliza_win_frame_backdrop @theme_bg_color;
+.ssd decoration { padding: 0 0 22px 0; background-color: @caliza_win_frame; }
+.ssd decoration:backdrop { background-color: @caliza_win_frame_backdrop; }
+.ssd headerbar.titlebar, .ssd .titlebar:not(headerbar) { padding: 22px 9px 0 9px; min-height: 18px; }
+.ssd .titlebar button.titlebutton { border-width: 0; min-width: 20px; min-height: 18px; padding: 0 1px; margin: 0; }
+.ssd.maximized decoration, .ssd.fullscreen decoration, .ssd.tiled decoration, .ssd.tiled-top decoration,
+.ssd.tiled-left decoration, .ssd.tiled-right decoration, .ssd.tiled-bottom decoration { padding: 0; }
+.ssd.maximized .titlebar, .ssd.fullscreen .titlebar, .ssd.tiled .titlebar, .ssd.tiled-top .titlebar,
+.ssd.tiled-left .titlebar, .ssd.tiled-right .titlebar, .ssd.tiled-bottom .titlebar { padding: 0 9px; min-height: 40px; }
+
+/* Header bars (GTK3 CSD: Tilix, libhandy apps...): 40 px, close circle 11 px from the right and top edges */
+headerbar { min-height: 40px; padding: 0 9px; }
+headerbar entry, headerbar button, headerbar separator { margin-top: 3px; margin-bottom: 3px; }
+headerbar button.titlebutton, .titlebar button.titlebutton { min-width: 20px; min-height: 20px; padding: 10px 1px; margin: 0; transition: none; }
+
+/* Client-side decorated windows (header bars) */
+decoration { border-radius: 22px; }
+window.csd.background:not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.tiled-left):not(.tiled-right):not(.tiled-bottom) { border-radius: 0 0 22px 22px; }
+window.csd:not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.tiled-left):not(.tiled-right):not(.tiled-bottom) headerbar.titlebar,
+window.csd:not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.tiled-left):not(.tiled-right):not(.tiled-bottom) .titlebar { border-top-left-radius: 22px; border-top-right-radius: 22px; }
+.maximized decoration, .fullscreen decoration, .tiled decoration, .tiled-top decoration,
+.tiled-left decoration, .tiled-right decoration, .tiled-bottom decoration, .solid-csd decoration { border-radius: 0; }
+messagedialog.csd decoration { border-radius: 22px; }
+
+/* Menus, popovers and tooltips: smaller radius, drawn by GTK in the popup's ARGB window */
+.csd.popup decoration { border-radius: 12px; }
+menu, .menu, .context-menu { border-radius: 12px; }
+menu menuitem:first-child { border-top-left-radius: 8px; border-top-right-radius: 8px; }
+menu menuitem:last-child { border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
+popover, popover.background { border-radius: 12px; }
+tooltip, tooltip.background, .tooltip { border-radius: 10px; }

@@ -1,0 +1,44 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Caliza workspace numbers and clock label. The preferred pill size follows the font,
+ * and applet.js centers its contents in the area Cinnamon allocates. */
+
+/* ---------- Layout (mode independent) ---------- */
+#panel.panel-top .applet-box.caliza-ws-applet { padding-left: 1em; padding-right: 0; }
+#panel.panel-top .caliza-wsb { spacing: 0.4em; padding: 0; background: none; border: none; }
+#panel.panel-top .caliza-wsb .caliza-wsb-pill,
+#panel.panel-top .caliza-wsb .caliza-wsb-pill:focus,
+#panel.panel-top .caliza-wsb .caliza-wsb-pill:hover {
+    font-size: 0.833em; width: 2.733em; height: 1.8em; min-width: 1.15em; min-height: 0; padding: 0; margin: 0;
+    border: 1px solid transparent; border-radius: 0.9em;
+    background: none; background-image: none; box-shadow: none; transition-duration: 0;
+}
+#panel.panel-top .caliza-wsb .caliza-wsb-cell { spacing: 0.12em; padding: 0; margin: 0; }
+#panel.panel-top .caliza-wsb .caliza-wsb-digit {
+    padding: 0; margin: 0; font-family: Inter; font-weight: 600; font-size: 1em; transition-duration: 0; }
+#panel.panel-top .caliza-wsb .caliza-wsb-dot {
+    width: 0.2em; height: 0.2em; padding: 0; margin: 0; border-radius: 0.1em; background-color: transparent; }
+
+#panel.panel-top .applet-box.caliza-clock { margin: 5px 0; padding: 0 14px; border-radius: 15px; transition-duration: 0; }
+#panel.panel-top .applet-box.caliza-clock .applet-label { font-family: Inter; font-weight: 300; font-size: 18px; }
+
+/* ---------- Palette: light mode (the only place with colours; dark mode = change these values) ---------- */
+/* empty digit */           #panel.panel-top .caliza-wsb .caliza-wsb-digit,
+                            #panel.panel-top .caliza-wsb.caliza-tinta-clara .caliza-wsb-digit,
+                            #panel.panel-top .caliza-wsb.caliza-tinta-oscura .caliza-wsb-digit { color: #7d7f7e; }
+/* occupied digit */        #panel.panel-top .caliza-wsb .caliza-wsb-ocupado .caliza-wsb-digit { color: #1e2a31; }
+/* occupied dot */          #panel.panel-top .caliza-wsb .caliza-wsb-ocupado .caliza-wsb-dot { background-color: #2c6e94; }
+/* hover: digit only */     #panel.panel-top .caliza-wsb .caliza-wsb-pill:hover .caliza-wsb-digit { color: #0f1a20; }
+/* active pill */           #panel.panel-top .caliza-wsb .caliza-wsb-pill.caliza-wsb-activo,
+                            #panel.panel-top .caliza-wsb .caliza-wsb-pill.caliza-wsb-activo:hover,
+                            #panel.panel-top .caliza-wsb .caliza-wsb-pill.caliza-wsb-activo:focus {
+                                background-color: #2c6e94; border-color: rgba(255, 255, 255, 0.6); }  /* 11-11: the owner prefers the blue selector; dots stay bronze */
+/* active digit and dot */  #panel.panel-top .caliza-wsb .caliza-wsb-activo .caliza-wsb-digit,
+                            #panel.panel-top .caliza-wsb .caliza-wsb-activo:hover .caliza-wsb-digit { color: #ffffff; }
+                            #panel.panel-top .caliza-wsb .caliza-wsb-activo.caliza-wsb-ocupado .caliza-wsb-dot { background-color: #ffffff; }
+/* keyboard focus */        #panel.panel-top .caliza-wsb .caliza-wsb-pill:focus { border-color: rgba(44, 110, 148, 0.7); }
+/* clock ink */             #panel.panel-top .applet-box.caliza-clock .applet-label,
+                            #panel.panel-top .applet-box.caliza-clock:hover .applet-label,
+                            #panel.panel-top .applet-box.caliza-clock:checked .applet-label { color: #1e2a31; }
+/* clock rest */            #panel.panel-top .applet-box.caliza-clock { background-color: transparent; }
+/* clock hover: light */    #panel.panel-top .applet-box.caliza-clock:hover,
+                            #panel.panel-top .applet-box.caliza-clock:checked { background-color: rgba(255, 255, 255, 0.45); }

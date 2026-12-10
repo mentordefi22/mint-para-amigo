@@ -1,0 +1,14 @@
+[Icon Theme]
+Name=Caliza
+Inherits=Mint-Y-Blue,Mint-Y,Adwaita,hicolor
+Directories=scalable/places,scalable/status
+
+[scalable/places]
+Size=128
+Type=Scalable
+Context=Places
+
+[scalable/status]
+Size=20
+Type=Scalable
+Context=Status

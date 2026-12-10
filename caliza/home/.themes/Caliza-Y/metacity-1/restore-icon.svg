@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:ns1="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" xmlns:ns2="http://www.inkscape.org/namespaces/inkscape" height="16" width="16" version="1.1" id="svg8" ns1:docname="restore-icon.svg" ns2:version="0.92.5 (2060ec1f9f, 2020-04-08)">
+  <defs id="defs12" />
+  <ns1:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" objecttolerance="10" gridtolerance="10" guidetolerance="10" ns2:pageopacity="0" ns2:pageshadow="2" ns2:window-width="1137" ns2:window-height="695" id="namedview10" showgrid="true" ns2:zoom="14.75" ns2:cx="-9.117432" ns2:cy="8" ns2:window-x="422" ns2:window-y="205" ns2:window-maximized="0" ns2:current-layer="svg8">
+    <ns2:grid type="xygrid" id="grid821" />
+  </ns1:namedview>
+  <g font-weight="400" id="g6" style="color:#000000;font-weight:400;font-family:sans-serif;white-space:normal;fill:#808080;fill-opacity:1">
+    <path d="m 3,5 v 8 h 8 V 5 Z m 1,1 h 6 v 6 H 4 Z" style="line-height:normal;font-variant-ligatures:normal;font-variant-position:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-alternates:normal;font-feature-settings:normal;text-indent:0;text-align:start;text-decoration:none;text-decoration-line:none;text-decoration-style:solid;text-decoration-color:#000000;text-transform:none;text-orientation:mixed;shape-padding:0;overflow:visible;isolation:auto;mix-blend-mode:normal;fill:#808080;fill-opacity:1" overflow="visible" id="path2" ns2:connector-curvature="0" ns1:nodetypes="cccccccccc" />
+    <path d="m 5,3 v 1 h 7 v 7 h 1 V 3 Z" style="line-height:normal;font-variant-ligatures:normal;font-variant-position:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-alternates:normal;font-feature-settings:normal;text-indent:0;text-align:start;text-decoration:none;text-decoration-line:none;text-decoration-style:solid;text-decoration-color:#000000;text-transform:none;text-orientation:mixed;shape-padding:0;overflow:visible;opacity:0.5;isolation:auto;mix-blend-mode:normal;fill:#808080;fill-opacity:1" overflow="visible" id="path4" ns2:connector-curvature="0" ns1:nodetypes="ccccccc" />
+  </g>
+</svg>

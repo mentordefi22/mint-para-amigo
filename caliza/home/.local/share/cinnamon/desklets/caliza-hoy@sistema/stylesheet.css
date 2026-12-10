@@ -1,0 +1,5 @@
+/* Caliza: los colores viven en theme.js (PALETTE) y se aplican en common.js con set_style;
+   aquí solo quedan las clases estructurales para que el modo oscuro sea cambiar la paleta. */
+.caliza-widget-card { }
+.caliza-widget-start { padding: 0; }
+.caliza-widget-title { background-color: transparent; }

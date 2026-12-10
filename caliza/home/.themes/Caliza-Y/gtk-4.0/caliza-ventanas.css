@@ -1,0 +1,26 @@
+/* Caliza: Caliza windows for plain GTK 4 apps (libadwaita apps use ../libadwaita-1.5). Generated. */
+@define-color caliza_win_chrome #F2EEE9;
+@define-color caliza_win_chrome_backdrop #F7F4F0;
+@define-color caliza_win_title #2A2A2A;
+@define-color caliza_win_title_backdrop #8E8A84;
+@define-color caliza_win_icon #3A3632;
+@define-color caliza_win_icon_backdrop #B3ADA5;
+@define-color caliza_win_button_hover #FFFFFF;
+@define-color caliza_win_button_active #8E8A84;
+@define-color caliza_win_close #2C6E94;
+@define-color caliza_win_close_hover #3D86B0;
+@define-color caliza_win_close_active #24597A;
+@define-color caliza_win_close_icon #FFFFFF;
+@define-color caliza_win_edge #D6CFC6;
+@define-color caliza_win_edge_backdrop #E2DCD4;
+@define-color caliza_win_shadow rgba(32, 29, 24, 0.22);
+@define-color caliza_win_shadow_backdrop rgba(32, 29, 24, 0.13);
+@define-color caliza_win_outline rgba(32, 29, 24, 0.14);
+@define-color caliza_win_outline_backdrop rgba(32, 29, 24, 0.10);
+window.csd:not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.tiled-left):not(.tiled-right):not(.tiled-bottom) { border-radius: 22px;
+  box-shadow: 0 3px 12px rgba(32, 29, 24, 0.22), 0 0 0 1px @caliza_win_outline; }
+window.csd:not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.tiled-left):not(.tiled-right):not(.tiled-bottom):backdrop { box-shadow: 0 2px 8px rgba(32, 29, 24, 0.13), 0 0 0 1px @caliza_win_outline_backdrop; }
+window.csd:not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.tiled-left):not(.tiled-right):not(.tiled-bottom) > .titlebar, window.csd:not(.maximized):not(.fullscreen):not(.tiled):not(.tiled-top):not(.tiled-left):not(.tiled-right):not(.tiled-bottom) headerbar { border-top-left-radius: 22px; border-top-right-radius: 22px; }
+headerbar, .titlebar { background-color: @caliza_win_chrome; color: @caliza_win_title; box-shadow: inset 0 -1px @caliza_win_edge; }
+headerbar:backdrop, .titlebar:backdrop { background-color: @caliza_win_chrome_backdrop; color: @caliza_win_title_backdrop; }
+/* Caliza end */

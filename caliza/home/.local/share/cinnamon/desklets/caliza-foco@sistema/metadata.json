@@ -1,0 +1,7 @@
+{
+  "uuid": "caliza-foco@sistema",
+  "name": "Caliza Focus",
+  "description": "Caliza Studio local widgets",
+  "max-instances": 1,
+  "prevent-decorations": true
+}

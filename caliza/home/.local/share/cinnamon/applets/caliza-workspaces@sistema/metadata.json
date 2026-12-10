@@ -1,0 +1,9 @@
+{
+  "uuid": "caliza-workspaces@sistema",
+  "name": "Caliza · Workspaces",
+  "description": "Numbers, occupancy and blue active pill on the panel; English clock with the native calendar.",
+  "cinnamon-version": [
+    "6.6"
+  ],
+  "max-instances": 1
+}
